@@ -28,7 +28,7 @@ notify:
 
 The card names the repository and links to it, to the run and to the commit.
 
-A card kChat refuses, or a kChat still down after three more tries, fails the step. Add `continue-on-error: true` to let the run pass.
+A card kChat refuses, or a kChat still down after three more tries, fails the step. Add `continue-on-error: true` to let the run pass. kChat's answer is shown in the log only then.
 
 ## Releasing
 

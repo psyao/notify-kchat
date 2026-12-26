@@ -55,6 +55,7 @@ runs:
                 {short: true, title: "Commit",     value: $sha}
               ] | map(select(.value != "")))
           }]}')"
-        # A card kChat refuses fails the step, as nothing else would tell.
-        curl -sS --fail-with-body --retry 3 --max-time 20 "$KCHAT_WEBHOOK_URL" \
-          -H 'Content-Type: application/json' -d "$PAYLOAD"
+        # A card kChat refuses fails the step, as nothing else would tell. kChat's answer is only
+        # shown then: it names the channel and the user, and a public repository's log is public.
+        ANSWER="$(curl -sS --fail-with-body --retry 3 --max-time 20 "$KCHAT_WEBHOOK_URL" \
+          -H 'Content-Type: application/json' -d "$PAYLOAD")" || { STATUS=$?; echo "$ANSWER"; exit "$STATUS"; }
