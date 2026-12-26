@@ -1,0 +1,78 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Least privilege for GITHUB_TOKEN.
+permissions:
+  contents: read
+
+jobs:
+  # Runs the action itself against a stand-in for kChat, which keeps the last card in card.json
+  # and refuses what is sent to /refuse.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start the stand-in
+        run: |
+          python3 test/kchat.py &
+          curl -sS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8065/
+
+      - name: Send a full card
+        uses: ./
+        with:
+          title: ❌ Deploy failed
+          color: '#e01e5a'
+          sha: ${{ github.sha }}
+          webhook_url: http://127.0.0.1:8065/accept
+          context: production
+          text: Said "nothing" to the host.
+
+      - name: Check the full card
+        run: |
+          jq -e --arg repo "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" '
+            .attachments[0] == {
+              color: "#e01e5a",
+              title: "❌ Deploy failed",
+              text: "Said \"nothing\" to the host.\n[Repo](https://github.com/\($repo)) · [Action run](https://github.com/\($repo)/actions/runs/\($run)) · [Commit](https://github.com/\($repo)/commit/\($sha))",
+              fields: [
+                {short: true, title: "Repository", value: $repo},
+                {short: true, title: "Context", value: "production"},
+                {short: true, title: "Commit", value: $sha[:7]}
+              ]
+            }' card.json
+
+      - name: Send a card with neither context nor text
+        uses: ./
+        with:
+          title: ✅ Deploy successful
+          color: '#36a64f'
+          sha: ${{ github.sha }}
+          webhook_url: http://127.0.0.1:8065/accept
+
+      - name: Check the short card
+        run: |
+          jq -e '.attachments[0]
+            | (.text | startswith("[Repo](")) and ([.fields[].title] == ["Repository", "Commit"])' card.json
+
+      - name: Send a card kChat refuses
+        id: refused
+        continue-on-error: true
+        uses: ./
+        with:
+          title: ✅ Deploy successful
+          color: '#36a64f'
+          sha: ${{ github.sha }}
+          webhook_url: http://127.0.0.1:8065/refuse
+
+      - name: Check the refusal failed the step
+        env:
+          OUTCOME: ${{ steps.refused.outcome }}
+        run: test "$OUTCOME" = failure
