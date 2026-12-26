@@ -8,7 +8,7 @@ notify:
   if: ${{ always() }}
   runs-on: ubuntu-latest
   steps:
-    - uses: psyao/notify-kchat@<full commit SHA> # v1.0.0
+    - uses: psyao/notify-kchat@<full commit SHA> # v1.0.1
       with:
         title: ${{ needs.deploy.result == 'success' && '✅ Deploy successful' || '❌ Deploy failed' }}
         color: ${{ needs.deploy.result == 'success' && '#36a64f' || '#e01e5a' }}
@@ -28,7 +28,9 @@ notify:
 
 The card names the repository and links to it, to the run and to the commit.
 
-A card kChat refuses, or a kChat still down after three more tries, fails the step. Add `continue-on-error: true` to let the run pass. kChat's answer is shown in the log only then.
+A card kChat refuses, or a kChat still down after three more tries, fails the step. Add `continue-on-error: true` to let the run pass.
+
+kChat's answer goes to the log only when it refuses the card: it names the channel and the user.
 
 ## Releasing
 
